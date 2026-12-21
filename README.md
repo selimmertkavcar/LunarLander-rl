@@ -84,7 +84,7 @@ and the random initial push means the agent has to handle many different startin
 
 ## 2. Methods
 
-Both methods learn the optimal action-value function $Q^\*(s,a)$ with the Q-learning target from the course
+Both methods learn the optimal action-value function $Q^{\ast}(s,a)$ with the Q-learning target from the course
 (lectures 8–9) and act greedily with respect to it. They differ in **how $Q$ is represented**.
 
 ### 2.1 Tabular Q-learning on a discretised state

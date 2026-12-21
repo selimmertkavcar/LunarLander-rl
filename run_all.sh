@@ -22,7 +22,16 @@ python make_results.py --groups dqn qlearning --out results --tag main --zoom 50
 python make_results.py --groups qlearning_bins4 qlearning qlearning_bins6 --out results --tag bins \
   --labels "Q-learning, 4 bins" "Q-learning, 5 bins (default)" "Q-learning, 6 bins"
 
+python analyze_failures.py --group dqn --method dqn --out results/failures_dqn.md
+python analyze_failures.py --group qlearning --method qlearning --out results/failures_qlearning.md
+
 python record_videos.py --run runs/dqn/seed0 --method dqn --failure --out videos/dqn
 python record_videos.py --run runs/qlearning/seed0 --method qlearning --failure --out videos/qlearning
 python record_videos.py --baseline random --out videos/baselines
 python record_videos.py --baseline heuristic --out videos/baselines
+
+# One-episode GIFs that play inline in the README
+python record_videos.py --run runs/dqn/seed0 --method dqn --failure --episodes 1 --gif --out videos/gif/dqn
+python record_videos.py --run runs/qlearning/seed0 --method qlearning --failure --episodes 1 --gif --out videos/gif/qlearning
+python record_videos.py --baseline random --episodes 1 --gif --out videos/gif/baselines
+python record_videos.py --baseline heuristic --episodes 1 --gif --out videos/gif/baselines

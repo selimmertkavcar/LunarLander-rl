@@ -1,0 +1,52 @@
+{
+  "method": "qlearning",
+  "seed": 3,
+  "steps": 5000000,
+  "out": "runs/qlearning_bins4/seed3",
+  "eval_every": null,
+  "eval_episodes": 10,
+  "final_episodes": 100,
+  "bins": 4,
+  "set": [],
+  "hyperparameters": {
+    "alpha": 0.1,
+    "gamma": 0.99,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_fraction": 0.5,
+    "discretizer": {
+      "ranges": [
+        [
+          -1.0,
+          1.0,
+          4
+        ],
+        [
+          0.0,
+          1.4,
+          4
+        ],
+        [
+          -1.0,
+          1.0,
+          4
+        ],
+        [
+          -1.5,
+          0.5,
+          4
+        ],
+        [
+          -0.6,
+          0.6,
+          4
+        ],
+        [
+          -0.8,
+          0.8,
+          4
+        ]
+      ]
+    }
+  }
+}

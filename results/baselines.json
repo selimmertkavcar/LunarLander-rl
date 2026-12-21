@@ -1,0 +1,86 @@
+{
+  "random": {
+    "per_seed": [
+      {
+        "mean_return": -202.39517257187015,
+        "std_return": 116.82138836634407,
+        "success_rate": 0.0,
+        "crash_rate": 1.0,
+        "mean_length": 94.01
+      },
+      {
+        "mean_return": -186.38129700823978,
+        "std_return": 108.17015145341813,
+        "success_rate": 0.0,
+        "crash_rate": 1.0,
+        "mean_length": 90.69
+      },
+      {
+        "mean_return": -198.1838523858838,
+        "std_return": 109.48616218583885,
+        "success_rate": 0.0,
+        "crash_rate": 1.0,
+        "mean_length": 95.23
+      },
+      {
+        "mean_return": -195.9597394287995,
+        "std_return": 126.41578502827218,
+        "success_rate": 0.0,
+        "crash_rate": 1.0,
+        "mean_length": 93.79
+      },
+      {
+        "mean_return": -189.41778278824862,
+        "std_return": 110.05015793136818,
+        "success_rate": 0.0,
+        "crash_rate": 1.0,
+        "mean_length": 91.37
+      }
+    ],
+    "mean_return": -194.46756883660836,
+    "std_return_over_seeds": 5.8270467424696015,
+    "success_rate": 0.0
+  },
+  "heuristic": {
+    "per_seed": [
+      {
+        "mean_return": 247.51189176376508,
+        "std_return": 94.20646808828732,
+        "success_rate": 0.93,
+        "crash_rate": 0.05,
+        "mean_length": 237.14
+      },
+      {
+        "mean_return": 247.51189176376508,
+        "std_return": 94.20646808828732,
+        "success_rate": 0.93,
+        "crash_rate": 0.05,
+        "mean_length": 237.14
+      },
+      {
+        "mean_return": 247.51189176376508,
+        "std_return": 94.20646808828732,
+        "success_rate": 0.93,
+        "crash_rate": 0.05,
+        "mean_length": 237.14
+      },
+      {
+        "mean_return": 247.51189176376508,
+        "std_return": 94.20646808828732,
+        "success_rate": 0.93,
+        "crash_rate": 0.05,
+        "mean_length": 237.14
+      },
+      {
+        "mean_return": 247.51189176376508,
+        "std_return": 94.20646808828732,
+        "success_rate": 0.93,
+        "crash_rate": 0.05,
+        "mean_length": 237.14
+      }
+    ],
+    "mean_return": 247.51189176376505,
+    "std_return_over_seeds": 2.842170943040401e-14,
+    "success_rate": 0.93
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "method": "linear",
+  "seed": 0,
+  "steps": 1000000,
+  "out": "/tmp/p2/lin_a1e-3",
+  "eval_every": null,
+  "eval_episodes": 10,
+  "final_episodes": 100,
+  "bins": null,
+  "set": [
+    "alpha=0.001"
+  ],
+  "hyperparameters": {
+    "alpha": 0.001,
+    "gamma": 0.99,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_fraction": 0.5,
+    "td_clip": 0.0
+  }
+}

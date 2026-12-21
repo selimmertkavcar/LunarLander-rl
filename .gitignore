@@ -6,3 +6,4 @@ __pycache__/
 # Q-tables are 1 MB each; only the seed-0 checkpoints (used for the videos) are kept in the repository
 runs/**/*.npy
 !runs/qlearning/seed0/checkpoints/*.npy
+!runs/linear/**/*.npy

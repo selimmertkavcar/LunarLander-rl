@@ -25,6 +25,10 @@ def load_policy(method: str, run: Path, ckpt: Path):
         from lander.dqn import DQNAgent, DQNConfig
 
         agent = DQNAgent(DQNConfig(**hp), 8, 4, seed=0)
+    elif method == "linear":
+        from lander.linear import LinearQAgent, LinearQConfig
+
+        agent = LinearQAgent(LinearQConfig(**hp), 4, seed=0)
     else:
         from lander.qlearning import DiscretizerConfig, QLearningAgent, QLearningConfig
 
@@ -61,7 +65,7 @@ def record(policy, path: Path, episodes: int, seed: int, fps: int = 50) -> list[
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--run", type=Path, help="run folder from train.py")
-    p.add_argument("--method", choices=["dqn", "qlearning"])
+    p.add_argument("--method", choices=["dqn", "qlearning", "linear"])
     p.add_argument("--baseline", choices=["random", "heuristic"])
     p.add_argument("--episodes", type=int, default=3, help="episodes per clip")
     p.add_argument("--seed", type=int, default=EVAL_SEED_OFFSET)

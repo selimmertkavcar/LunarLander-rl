@@ -2,7 +2,8 @@
 
 Example:
     python train.py --method dqn --seed 0 --steps 500000 --out runs/dqn/seed0
-    python train.py --method qlearning --seed 0 --steps 3000000 --out runs/qlearning/seed0
+    python train.py --method qlearning --seed 0 --steps 5000000 --out runs/qlearning/seed0
+    python train.py --method linear --seed 0 --steps 2000000 --out runs/linear/seed0
 
 Outputs in --out:
     config.json          all settings of the run
@@ -23,6 +24,7 @@ from pathlib import Path
 
 from lander.common import evaluate, linear_epsilon, make_env, set_global_seed
 from lander.dqn import DQNAgent, DQNConfig
+from lander.linear import LinearQAgent, LinearQConfig
 from lander.qlearning import DiscretizerConfig, QLearningAgent, QLearningConfig
 
 CHECKPOINT_FRACTIONS = (0.1, 0.5, 1.0)
@@ -43,6 +45,10 @@ def build_agent(args, obs_dim: int, n_actions: int):
         cfg = DQNConfig()
         parse_overrides(args.set, cfg)
         return DQNAgent(cfg, obs_dim, n_actions, args.seed), cfg
+    if args.method == "linear":
+        cfg = LinearQConfig()
+        parse_overrides(args.set, cfg)
+        return LinearQAgent(cfg, n_actions, args.seed), cfg
     cfg = QLearningConfig()
     parse_overrides(args.set, cfg)
     if args.bins is not None:
@@ -52,7 +58,7 @@ def build_agent(args, obs_dim: int, n_actions: int):
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--method", choices=["dqn", "qlearning"], required=True)
+    p.add_argument("--method", choices=["dqn", "qlearning", "linear"], required=True)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--steps", type=int, required=True, help="total environment steps")
     p.add_argument("--out", required=True)

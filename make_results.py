@@ -24,6 +24,9 @@ LABELS = {
     "qlearning": "Tabular Q-learning",
     "qlearning_bins4": "Q-learning, 4 bins",
     "qlearning_bins6": "Q-learning, 6 bins",
+    "linear": "Linear Q-learning",
+    "qlearning_explfunc": "Q-learning, exploration function",
+    "qlearning_10M": "Q-learning, 10M steps",
 }
 
 

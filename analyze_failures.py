@@ -16,7 +16,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--runs", type=Path, default=Path("runs"))
     p.add_argument("--group", required=True)
-    p.add_argument("--method", choices=["dqn", "qlearning"], required=True)
+    p.add_argument("--method", choices=["dqn", "qlearning", "linear"], required=True)
     p.add_argument("--episodes", type=int, default=100)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()

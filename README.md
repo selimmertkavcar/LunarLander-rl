@@ -1,4 +1,4 @@
-# Landing on the Moon with Reinforcement Learning: Tabular Q-learning vs DQN
+# Landing on the Moon with Reinforcement Learning: From a Q-table to a Deep Q-Network
 
 **CMP4501 Introduction to Artificial Intelligence and Expert Systems · Fall 2026**
 **Environment:** Gymnasium `LunarLander-v3` (discrete actions)
@@ -13,12 +13,15 @@
   <br><sub>The trained DQN agent (seed 0, end of training) on an evaluation episode it has never seen.</sub>
 </p>
 
-**Summary.** We train two reinforcement learning agents covered in the course to land a spacecraft:
-**tabular Q-learning** on a discretised state, and a **Deep Q-Network (DQN)** that approximates $Q(s,a)$ with a neural
-network. Over 5 random seeds and 100 evaluation episodes each, DQN reaches an average return of **238.3 ± 19.2**
-(success rate 80.6%) after 500k environment steps, while tabular Q-learning reaches **134.2 ± 29.6** (success rate 49.0%)
-after 5M steps, 10 times more experience. A random agent scores −194.5. The resolution of the discretisation matters
-a lot for Q-learning: with 4 or 6 bins per variable instead of 5, it stays below 20 average return.
+**Summary.** We land a spacecraft with three value-based methods from the course that use the same Q-learning target
+but represent $Q(s,a)$ in three different ways: **tabular Q-learning** on a discretised state, **linear approximate
+Q-learning** on polynomial features, and a **Deep Q-Network (DQN)**. Over 5 random seeds and 100 evaluation episodes
+each, DQN reaches an average return of **238.3 ± 19.2** (success rate 80.6%) after 500k environment steps, and tabular
+Q-learning reaches **134.2 ± 29.6** (49.0%) after 5M steps, 10 times more experience. The linear agent learns for a while
+but is unstable and ends at **−79.5 ± 33.7**, as the lecture warns for Q-learning with linear features. A random agent
+scores −194.5. For tabular Q-learning we also studied three design choices: the number of bins (5 per variable is clearly
+best), an **exploration function** instead of ε-greedy (reaches a return of 100 about three times faster and ends at
+148.5 ± 12.6), and **twice the training budget** (151.6 ± 11.9, so the table is close to its limit).
 
 ## Contents
 
@@ -28,7 +31,7 @@ a lot for Q-learning: with 4 or 6 bins per variable instead of 5, it stays below
 4. [Exploration](#4-exploration)
 5. [Experimental setup](#5-experimental-setup)
 6. [Results](#6-results)
-7. [Effect of the discretisation (design-choice experiment)](#7-effect-of-the-discretisation-design-choice-experiment)
+7. [Design-choice experiments for tabular Q-learning](#7-design-choice-experiments-for-tabular-q-learning)
 8. [Videos](#8-videos)
 9. [Discussion and failure cases](#9-discussion-and-failure-cases)
 10. [How to run](#10-how-to-run)
@@ -84,8 +87,10 @@ and the random initial push means the agent has to handle many different startin
 
 ## 2. Methods
 
-Both methods learn the optimal action-value function $Q^{\ast}(s,a)$ with the Q-learning target from the course
-(lectures 8–9) and act greedily with respect to it. They differ in **how $Q$ is represented**.
+All three methods learn the optimal action-value function $Q^{\ast}(s,a)$ with the Q-learning target from the course
+(lectures 8–9) and act greedily with respect to it. They differ only in **how $Q$ is represented**, and they follow the
+order of the course: a table (lecture 8), a linear function of features, and a neural network (lecture 9). The table and
+the network are our two main methods; the linear agent is a third, smaller experiment that sits between them.
 
 ### 2.1 Tabular Q-learning on a discretised state
 
@@ -105,7 +110,7 @@ to a range and split into $n$ equal-width bins. The two leg-contact flags are ke
 
 This gives $K = 5^6 \cdot 2^2 = 62{,}500$ discrete states and a table of $62{,}500 \times 4$ Q-values. The ranges cover the
 values we observed during flights. The number of bins (5) was chosen with short pilot runs (2M steps) that compared 4,
-5 and 6 bins; Section 7 repeats this comparison properly with 5 seeds.
+5 and 6 bins; Section 7.1 repeats this comparison properly with 5 seeds.
 
 **Update rule.** After every transition $(s, a, r, s')$ the agent applies the off-policy temporal-difference
 update [1, 2]
@@ -122,10 +127,52 @@ $$
 
 with learning rate $\alpha = 0.1$. All Q-values start at 0 and ties in the greedy action are broken at random.
 
+**Training loop** ([`train.py`](train.py), [`lander/qlearning.py`](lander/qlearning.py)):
+
+```
+Q(k, a) = 0 for every cell k and action a
+observe s
+for t = 1 … T:
+    ε = ε_t (Section 4)
+    a = random action with probability ε, otherwise argmax_a Q(φ(s), a)
+    take a, observe r, s', terminated, truncated
+    y = r                               if terminated
+        r + γ · max_a' Q(φ(s'), a')     otherwise (also when truncated by the time limit)
+    Q(φ(s), a) += α · (y − Q(φ(s), a))
+    s = s'   (or reset the environment if the episode ended)
+```
+
 **Why we chose it.** It is the basic model-free method of the course, it needs no model of the physics, and it shows
 directly what discretising a continuous state costs.
 
-### 2.2 Deep Q-Network (DQN)
+### 2.2 Linear approximate Q-learning (third method)
+
+Lecture 9 introduces approximate Q-learning with a weighted sum of features, $Q_w(s,a) = \sum_i w_i f_i(s,a)$. We use
+a degree-2 polynomial of the raw state as features: a constant, the 8 state variables and all their pairwise products
+and squares,
+
+$$
+f(s) = \big(1,\ s_1, \dots, s_8,\ s_1 s_1,\ s_1 s_2,\ \dots,\ s_8 s_8\big) \in \mathbb{R}^{45},
+\qquad Q_w(s, a) = w_a^{\top} f(s),
+$$
+
+with a separate weight vector $w_a$ for each action (180 weights in total, against 250,000 table entries). The products
+let the agent combine variables, for example height and vertical speed. After each transition the weights of the chosen
+action move along the TD error, exactly as in the lecture:
+
+$$
+w_a \leftarrow w_a + \alpha \Big[\, y - Q_w(s, a) \Big] f(s),
+\qquad y = r + \gamma \max_{a'} Q_w(s', a') \ \ (y = r \text{ if } s' \text{ is terminal}),
+$$
+
+with $\alpha = 10^{-3}$, $\gamma = 0.99$, weights starting at 0, and the same ε-greedy schedule and training loop as the
+tabular agent ([`lander/linear.py`](lander/linear.py)). There is no replay buffer and no target network: this is plain
+online Q-learning with a linear function.
+
+**Why we added it.** It shows whether generalisation alone, without a neural network, already removes the need for a
+discretisation, and the lecture warns that Q-learning with a linear approximator may diverge, which we wanted to see.
+
+### 2.3 Deep Q-Network (DQN)
 
 DQN [3] replaces the table by a neural network $Q_\theta(s, a)$ that takes the raw 8-dimensional observation (no
 discretisation) and outputs one Q-value per action. This is the "nonlinear function approximator" version of
@@ -150,24 +197,42 @@ where $d_j = 1$ if $s'_j$ is terminal. We minimise $\mathcal{L}$ with Adam (lear
 one gradient step every 4 environment steps, with gradient norm clipped at 10. Learning starts after 10,000 steps of
 purely random actions that fill the buffer.
 
+**Training loop** ([`train.py`](train.py), [`lander/dqn.py`](lander/dqn.py)):
+
+```
+initialise θ randomly, θ̄ = θ, empty replay buffer D (capacity 100,000)
+observe s
+for t = 1 … T:
+    ε = 1 if t ≤ 10,000 else ε_t (Section 4)
+    a = random action with probability ε, otherwise argmax_a Q_θ(s, a)
+    take a, observe r, s', terminated
+    store (s, a, r, s', terminated) in D
+    if t > 10,000 and t mod 4 = 0:
+        sample a mini-batch B of 128 transitions from D
+        one Adam step on L(θ)
+    if t mod 1000 = 0:  θ̄ = θ
+    s = s'   (or reset the environment if the episode ended)
+```
+
 **Why we chose it.** The table above needs a separate value for every cell and learns nothing about a cell until it is
 visited. A network can use the exact continuous state and generalise, which should make it far more sample efficient.
 
-### 2.3 How the two methods differ
+### 2.4 How the methods differ
 
-| | Tabular Q-learning | DQN |
-|---|---|---|
-| Representation of $Q$ | Table over 62,500 discretised states | Neural network on the raw state |
-| Generalisation | None: each cell is learned separately | Similar states share parameters |
-| Data use | Each transition used once, immediately | Each transition reused many times from the replay buffer |
-| Target | Current table | Separate target network, updated every 1000 steps |
-| Both | Off-policy, model-free, same Q-learning target, ε-greedy exploration | |
+| | Tabular Q-learning | Linear Q-learning | DQN |
+|---|---|---|---|
+| Representation of $Q$ | Table over 62,500 discretised states | Linear in 45 polynomial features | Neural network on the raw state |
+| Parameters | 250,000 | 180 | 69,124 |
+| Generalisation | None: each cell is learned separately | Global: every update changes $Q$ everywhere | Local and global: similar states share parameters |
+| Data use | Each transition used once | Each transition used once | Each transition reused many times from the replay buffer |
+| Target | Current table | Current weights | Separate target network, updated every 1000 steps |
+| All three | Off-policy, model-free, same Q-learning target, ε-greedy exploration | | |
 
-**Truncation.** In both methods only a true terminal state (crash, leaving the screen, rest) stops bootstrapping. When an
+**Truncation.** In all methods only a true terminal state (crash, leaving the screen, rest) stops bootstrapping. When an
 episode is cut by the 1000-step time limit, the last transition still bootstraps from $s'$, because the time limit is
 not part of the MDP.
 
-### 2.4 Baselines
+### 2.5 Baselines
 
 - **Random agent:** picks one of the 4 actions uniformly at random at every step.
 - **Heuristic controller:** the hand-written PD-style controller that ships with Gymnasium
@@ -204,7 +269,7 @@ Because of the shaping, a good landing collects roughly +100 to +140 on the way 
 
 ## 4. Exploration
 
-Both agents use **ε-greedy** exploration (lecture 9): with probability $\varepsilon_t$ the action is random, otherwise
+All agents use **ε-greedy** exploration (lecture 9): with probability $\varepsilon_t$ the action is random, otherwise
 it is $\arg\max_a Q(s, a)$. The exploration rate decays **linearly with the environment step** $t$ from
 $\varepsilon_{0}$ to $\varepsilon_{\min}$ over the first fraction $f$ of the $T$ training steps and then stays constant:
 
@@ -216,32 +281,53 @@ $$
 | | $T$ (steps) | $f$ | ε reaches 0.05 after |
 |---|---|---|---|
 | Tabular Q-learning | 5,000,000 | 0.5 | 2,500,000 steps (≈ 10,000 episodes) |
+| Linear Q-learning | 2,000,000 | 0.5 | 1,000,000 steps |
 | DQN | 500,000 | 0.12 | 60,000 steps (≈ 150 episodes) |
 
 DQN additionally acts fully at random ($\varepsilon = 1$) for its first 10,000 steps to fill the replay buffer.
 Q-learning gets a much longer exploration phase because every one of its 62,500 cells has to be visited to be learned,
 while DQN generalises from fewer visits. At evaluation time exploration is switched off ($\varepsilon = 0$).
 
+**Alternative: an exploration function (experiment in Section 7.2).** ε-greedy explores blindly: it tries random actions
+even in states it already knows well. Lecture 9 proposes instead to explore *optimistically* with an exploration
+function that adds a bonus to rarely tried actions. With the visit count $N(k, a)$ of cell $k$ and action $a$ we use
+
+$$
+f(u, n) = u + \frac{c}{n + 1},
+\qquad
+a_t = \arg\max_a f\big(Q(k, a), N(k, a)\big),
+\qquad
+y = r + \gamma \max_{a'} f\big(Q(k', a'), N(k', a')\big),
+$$
+
+where $k = \phi(s)$, $k' = \phi(s')$ and $c = 10$ (we write $c$ for the lecture's $k$ to avoid a clash with the cell
+index). The $+1$ avoids division by zero for untried actions. The agent then acts greedily with respect to $f$, without
+any random actions. Because $f$ also appears in the target, the bonus is propagated back to states that *lead to*
+unexplored states, as the lecture points out. We chose $c = 10$ over $c = 50$ in two pilot runs (Section 5.1); the bonus
+falls below 1 after 9 visits, so it mainly affects the first visits of each cell.
+
 ## 5. Experimental setup
 
-| Hyperparameter | Tabular Q-learning | DQN |
-|---|---|---|
-| Training steps $T$ | 5,000,000 | 500,000 |
-| Learning rate | $\alpha = 0.1$ | $6.3 \times 10^{-4}$ (Adam) |
-| Discount $\gamma$ | 0.99 | 0.99 |
-| Exploration $\varepsilon_0 \rightarrow \varepsilon_{\min}$, fraction $f$ | 1.0 → 0.05, 0.5 | 1.0 → 0.05, 0.12 |
-| State representation | 5 bins per continuous variable (62,500 states) | Raw 8-dimensional observation |
-| Network | – | 256-256 MLP, ReLU |
-| Replay buffer, batch size | – | 100,000, 128 |
-| Learning starts, train frequency | – | 10,000 steps, every 4 steps |
-| Target network update | – | every 1000 steps |
-| Loss, gradient clipping | – | Huber, norm 10 |
+| Hyperparameter | Tabular Q-learning | Linear Q-learning | DQN |
+|---|---|---|---|
+| Training steps $T$ | 5,000,000 | 2,000,000 | 500,000 |
+| Learning rate | $\alpha = 0.1$ | $\alpha = 10^{-3}$ | $6.3 \times 10^{-4}$ (Adam) |
+| Discount $\gamma$ | 0.99 | 0.99 | 0.99 |
+| Exploration $\varepsilon_0 \rightarrow \varepsilon_{\min}$, fraction $f$ | 1.0 → 0.05, 0.5 | 1.0 → 0.05, 0.5 | 1.0 → 0.05, 0.12 |
+| State representation | 5 bins per continuous variable (62,500 states) | 45 polynomial features | Raw 8-dimensional observation |
+| Network | – | – | 256-256 MLP, ReLU |
+| Replay buffer, batch size | – | – | 100,000, 128 |
+| Learning starts, train frequency | – | – | 10,000 steps, every 4 steps |
+| Target network update | – | – | every 1000 steps |
+| Loss, gradient clipping | – | – | Huber, norm 10 |
 
 **How we chose them.** The DQN values follow widely used settings for this environment (the RL Baselines3 Zoo
 configuration for `LunarLander` [5]: learning rate, batch size, 256-256 network, exploration fraction 0.12), adapted to our
 own implementation, and one pilot run confirmed they learn. For Q-learning we used the standard $\alpha = 0.1$,
-$\gamma = 0.99$, and chose the number of bins and the training length with the pilot runs described in Section 2.1.
+$\gamma = 0.99$, and chose the number of bins and the training length with the pilot runs in Section 5.1.
 We gave Q-learning 10 times more steps than DQN so that both trainings take about the same wall-clock time (7 vs 6 minutes).
+For the linear agent, a pilot with $\alpha = 10^{-4}$ barely learned in 1M steps, so we used $\alpha = 10^{-3}$ and gave
+it 2M steps.
 
 **Seeds.** Every configuration is trained with **5 seeds** (0–4). The seed fixes the network initialisation, the
 exploration and the environment's random starts.
@@ -261,7 +347,34 @@ exploration and the environment's random starts.
 Every table reports **mean ± standard deviation over the 5 seeds** of these per-seed numbers.
 
 **Compute.** One CPU core per run (Intel Xeon 2.3 GHz, 4 runs in parallel). One run takes about 6 minutes for
-DQN and 7 minutes for Q-learning; all 20 runs of this report take about 40 minutes on 4 cores.
+DQN, 7 minutes for Q-learning (5M steps), 3 minutes for linear Q-learning, 12 minutes for Q-learning with the
+exploration function and 22 minutes for Q-learning with 10M steps. All 35 runs of this report take about 2 hours on 4
+cores.
+
+### 5.1 Development iterations (pilot runs)
+
+Before the final 5-seed experiments we ran short single-seed pilots to check the code and to choose settings. They are
+listed here in the order we ran them, with their real results (100 evaluation episodes each); the logs are in
+[`runs/pilots/`](runs/pilots/) and the table is generated by `summarize_pilots.py` ([`results/pilots.md`](results/pilots.md)).
+"Best curve point" is the highest 10-episode evaluation during training.
+
+| # | What we tried | Seed | Steps | Return | Success (%) | Crash (%) | Best curve point | What we decided |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Q-learning, 6 bins (smoke test) | 0 | 100k | −193.6 | 1 | 98 | −96 | Code runs; far too short to learn |
+| 2 | DQN, buffer filled for 2k steps (smoke test) | 0 | 30k | −41.7 | 1 | 2 | −8 | Code runs; already better than random |
+| 3 | Q-learning, 6 bins | 0 | 2M | −30.1 | 10 | 58 | 54 | Learns, but slowly: try other resolutions |
+| 4 | DQN, final settings | 0 | 500k | 264.7 | 93 | 0 | 280 | Works well: keep these settings |
+| 5 | Q-learning, 4 bins | 0 | 2M | 4.7 | 4 | 71 | 78 | Slightly better than 6 bins, but crashes a lot |
+| 6 | Q-learning, 5 bins | 0 | 2M | 50.3 | 23 | 59 | 188 | Best of 4/5/6 bins |
+| 7 | Q-learning, 5 bins | 1 | 2M | 114.0 | 43 | 42 | 176 | Second seed confirms 5 bins |
+| 8 | Q-learning, 5 bins | 0 | 5M | 138.4 | 53 | 37 | 220 | Still improving after 2M: use 5M steps |
+| 9 | Linear Q-learning, $\alpha = 10^{-4}$ | 0 | 1M | −195.2 | 1 | 99 | −106 | Learning rate too small |
+| 10 | Linear Q-learning, $\alpha = 10^{-3}$ | 0 | 1M | −43.4 | 0 | 100 | 173 | Learns, then falls back: use $10^{-3}$, 2M steps |
+| 11 | Q-learning + exploration function, $c = 10$ | 0 | 2M | 113.7 | 48 | 35 | 107 | Better than ε-greedy at 2M (#6) |
+| 12 | Q-learning + exploration function, $c = 50$ | 0 | 2M | 68.4 | 38 | 57 | 101 | Too much optimism: use $c = 10$ |
+
+The final experiments in Sections 6 and 7 repeat every chosen setting with 5 seeds; pilots #4 and #8 used exactly the
+final settings, so they coincide with seed 0 of the final DQN and Q-learning runs.
 
 ## 6. Results
 
@@ -273,6 +386,7 @@ DQN and 7 minutes for Q-learning; all 20 runs of this report take about 40 minut
 | Heuristic controller | 5 | 247.5 ± 0.0 | 93.0 ± 0.0 | 5.0 ± 0.0 | – | – |
 | **DQN** (500k steps) | 5 | **238.3 ± 19.2** | **80.6 ± 7.3** | **10.2 ± 8.5** | 168k ± 42k (5/5 seeds) | 5.9 ± 0.1 |
 | Tabular Q-learning (5M steps) | 5 | 134.2 ± 29.6 | 49.0 ± 11.4 | 32.8 ± 8.6 | not reached | 7.2 ± 0.1 |
+| Linear Q-learning (2M steps) | 5 | −79.5 ± 33.7 | 1.0 ± 1.3 | 89.2 ± 10.1 | not reached | 3.0 ± 0.2 |
 
 *Source: [`results/table_main.md`](results/table_main.md). The heuristic controller is deterministic, so it gives the same
 result for every seed.*
@@ -283,30 +397,40 @@ Per seed (average return over 100 episodes):
 |---|---|---|---|---|---|
 | DQN | 264.7 | 246.2 | 226.7 | 245.7 | 208.3 |
 | Tabular Q-learning | 138.4 | 110.9 | 95.1 | 180.4 | 146.1 |
+| Linear Q-learning | −78.8 | −33.8 | −76.1 | −138.7 | −70.1 |
 
-The worst DQN seed (208.3) is better than the best Q-learning seed (180.4), so the gap between the methods is much
-larger than the variation between seeds.
+The worst DQN seed (208.3) is better than the best Q-learning seed (180.4), and the worst Q-learning seed (95.1) is
+better than the best linear seed (−33.8), so the gaps between the methods are much larger than the variation between
+seeds.
 
 ### Learning curves
 
 ![Learning curves of DQN and tabular Q-learning](results/curves_main.png)
 
 *Greedy evaluation return (10 episodes per point) against environment steps, mean over 5 seeds with ±1 standard
-deviation shaded, smoothed with a moving average over 3 evaluation points. Left: whole training. Right: the first
-500k steps, the full DQN budget.*
+deviation shaded, smoothed with a moving average over 3 evaluation points. Left: whole training (DQN 500k, linear 2M,
+tabular 5M steps). Right: the first 500k steps, the full DQN budget.*
 
 - **DQN learns much faster.** It passes 0 after about 60k steps and the 200 line after 168k ± 42k steps on average.
   After that it stays between about 200 and 240, with dips of a few seeds (the shaded band).
 - **Q-learning improves slowly but steadily.** After 500k steps, when DQN has already finished training, it is still at
   about −115. It needs about 2M steps to reach a return of 0 and ends at about 140 after 5M steps, without reaching
-  200. The curve is still rising at the end, so more training would probably help (Section 9).
+  200. The curve is still rising at the end; Section 7.3 shows that twice the training gives only a small further gain.
+- **Linear Q-learning is unstable.** It first gets worse than random (about −430 after 350k steps), then improves to
+  about −20 around 1.4M steps, and falls back to −80 by the end. Each seed reached its best evaluation point (between
+  14 and 85) somewhere between 0.76M and 1.8M steps, and every seed ended well below it (Section 9).
 - **Starting points differ.** The untrained DQN starts at about −590 and the empty Q-table at about −190. A freshly
   initialised network tends to output the same action in every state (for example always firing the main engine and
   flying off screen), while the all-zero table breaks ties at random and behaves almost like the random agent.
-- **Compared with the baselines,** both agents are far better than random. DQN comes close to the heuristic controller
+- **Compared with the baselines,** the tabular agent and DQN are far better than random. DQN comes close to the heuristic controller
   (238 vs 248 average return, 81% vs 93% success), Q-learning reaches about half of its success rate.
 
-## 7. Effect of the discretisation (design-choice experiment)
+## 7. Design-choice experiments for tabular Q-learning
+
+Each experiment changes **one thing** relative to the default tabular agent (5 bins, ε-greedy, 5M steps) and is run with
+the same 5 seeds and evaluated on the same 100 episodes.
+
+### 7.1 Resolution of the discretisation
 
 The resolution of $\phi$ is the most important design choice for tabular Q-learning: coarse bins merge states that need
 different actions, fine bins create many cells that are rarely visited. We trained Q-learning with **4, 5 and 6 bins per
@@ -337,6 +461,56 @@ A limitation: 5 bins was chosen with pilot runs (4, 5 and 6 bins on seed 0, and 
 seeds 0 and 1 are also among the five final seeds. The gap to 4 and 6 bins is large on all five seeds (see the per-seed
 results in `runs/`), so we do not think this changes the conclusion.
 
+### 7.2 Exploration function instead of ε-greedy
+
+Here only the exploration rule changes: the agent acts greedily on $f(Q, N) = Q + c/(N+1)$ with $c = 10$ and uses $f$
+in the target (Section 4), instead of ε-greedy.
+
+| Exploration | Avg. return | Success rate (%) | Crash rate (%) | States visited (mean) | Train time (min) |
+|---|:--|:--|:--|--:|:--|
+| ε-greedy (default) | 134.2 ± 29.6 | 49.0 ± 11.4 | 32.8 ± 8.6 | 10,889 (17%) | 7.2 ± 0.1 |
+| **Exploration function, $c = 10$** | **148.5 ± 12.6** | **55.2 ± 4.9** | **25.8 ± 4.1** | 8,030 (13%) | 12.2 ± 0.3 |
+
+*Per seed: 134.6, 143.8, 171.0, 140.9, 152.2. Source: [`results/table_exploration.md`](results/table_exploration.md).*
+
+![Learning curves with ε-greedy and with the exploration function](results/curves_exploration.png)
+
+- **It learns much faster.** With the exploration function the agent passes an evaluation return of 100 after about
+  1.2M steps; with ε-greedy this takes about 3.5M steps. After 2M steps it is at about 140, a level ε-greedy reaches only
+  at the very end of training.
+- **The final result is a little better and much more consistent.** The average return rises from 134.2 to 148.5, and
+  the spread over seeds halves (±12.6 vs ±29.6). The gain in the mean is about half a standard deviation of the
+  ε-greedy runs, so with 5 seeds we see it as a likely but small improvement; the faster learning is the clear effect.
+- **Why.** ε-greedy keeps taking random actions in states it already knows, and with $\varepsilon = 0.05$ at the end
+  it still makes a random move about every 20 steps, sometimes just before touchdown. The exploration function only
+  explores actions that have been tried less than a few times, and because the bonus enters the target, the agent is
+  drawn towards regions it has not seen. It ends up visiting fewer cells (8,030 vs 10,889) but learns those it visits
+  better: it explores where it matters instead of everywhere.
+- **Cost.** It needs a second table for the counts $N(k, a)$, and in our implementation training took 12 instead of 7
+  minutes.
+
+### 7.3 Twice the training budget
+
+The default Q-learning curve was still rising at 5M steps, so we trained the same agent for **10M steps**. To change only
+the length, the ε schedule is the same in both runs: ε reaches 0.05 after 2.5M steps ($f = 0.25$ instead of $0.5$).
+
+| Training steps | Avg. return | Success rate (%) | Crash rate (%) | States visited (mean) | Train time (min) |
+|---|:--|:--|:--|--:|:--|
+| 5M (default) | 134.2 ± 29.6 | 49.0 ± 11.4 | 32.8 ± 8.6 | 10,889 (17%) | 7.2 ± 0.1 |
+| 10M | 151.6 ± 11.9 | 49.6 ± 4.1 | 29.6 ± 4.1 | 11,657 (19%) | 22.0 ± 0.5 |
+
+*Per seed: 151.7, 137.8, 168.8, 139.5, 160.1. Source: [`results/table_budget.md`](results/table_budget.md).*
+
+![Learning curves for 5M and 10M steps](results/curves_budget.png)
+
+- **Twice the experience gives only a small improvement.** The average return rises by about 17 points, but the success
+  rate stays at about 50% and the crash rate barely changes. The curve flattens after about 4M steps and then only
+  slowly climbs towards 150, with noisy evaluation points that touch 200 now and then.
+- **The limit is the representation, not the training time.** After 10M steps the agent has visited only 768 more cells
+  than after 5M; its value estimates are as good as the 5-bin table allows. To get much further, the state representation
+  has to change (Section 7.1), which is exactly what DQN does.
+- **Cost.** Training took about three times longer (22 instead of 7 minutes).
+
 ## 8. Videos
 
 Each clip is one evaluation episode (an environment seed not seen in training), recorded from the seed-0 agent at 10%,
@@ -357,6 +531,13 @@ per stage are in [`videos/`](videos/).
 | <img src="videos/gif/qlearning/early_step_500000.gif" width="260"> | <img src="videos/gif/qlearning/middle_step_2500000.gif" width="260"> | <img src="videos/gif/qlearning/final_step_5000000.gif" width="260"> |
 | return −86: tilts, drifts right and crashes beside the pad | return −34: descends more slowly, but still drifts right and crashes on the slope | return 280: lands between the flags |
 
+**Linear Q-learning** (2M steps in total)
+
+| Early: 200k steps | Middle: 1M steps | Final: 2M steps |
+|:--:|:--:|:--:|
+| <img src="videos/gif/linear/early_step_200000.gif" width="260"> | <img src="videos/gif/linear/middle_step_1000000.gif" width="260"> | <img src="videos/gif/linear/final_step_2000000.gif" width="260"> |
+| return −177 | return −114 | return −62 |
+
 **Baselines**
 
 | Random agent | Heuristic controller |
@@ -374,10 +555,19 @@ representation and the use of data:
    one landing teaches it about all nearby situations.
 2. *Resolution.* DQN sees the exact continuous state. Q-learning only sees which 5×5×5×5×5×5 box the state is in,
    which hides the fine differences in speed and angle that decide between a soft landing and a crash just before
-   touchdown (Section 7).
+   touchdown (Section 7.1).
 3. *Reusing experience.* DQN replays each stored transition many times (on average 32 times: one gradient step of 128
    samples every 4 steps), while Q-learning uses each transition once. This explains much of the difference in sample
    efficiency: DQN reaches an average return of 100 after about 100k steps, Q-learning only after about 3.4M.
+
+**Why linear Q-learning fails here.** It has the generalisation that the table lacks, but with only 180 weights it
+cannot represent the value function well: in a polynomial, every update changes $Q$ in *all* states, so improving the
+values near the ground can disturb the values high in the air, and the other way round. Without a replay buffer or a
+target network, the TD target also moves after every single update. The result is the unstable learning curve of
+Section 6, exactly the warning of lecture 9 that Q-learning with a linear function approximator may diverge. Its final
+policies crash in 72–100 of the 100 evaluation episodes, and almost all other episodes end at the time limit
+([`results/failures_linear.md`](results/failures_linear.md)). DQN avoids these problems with a much richer function
+(69,124 parameters), a replay buffer and a target network.
 
 The price of DQN is complexity and less stable behaviour: its learning curve dips temporarily in some seeds, and its
 result depends on more hyperparameters. Q-learning has only α, γ, the exploration schedule and the bins, and its curves
@@ -417,15 +607,16 @@ are smooth and close together across seeds.
 
 - 5 seeds per configuration. The differences we report are much larger than the spread between seeds, but small
   differences (for example between DQN and the heuristic) should not be over-interpreted.
-- Fixed training budgets. Q-learning (5 and 6 bins) was still improving at the end, so its final numbers are a
-  result *for this budget*, not the best it can do.
+- Fixed training budgets. Doubling the Q-learning budget (Section 7.3) gave only a small gain, so the 5-bin result is
+  close to its limit; the 6-bin agent was still improving and might do better with more steps. The linear agent was not
+  tried with other features or with a decaying learning rate.
 - Hyperparameters were not tuned systematically: DQN uses a published configuration and Q-learning standard values,
   and only the discretisation was studied as a design choice.
 - The learning-curve points use only 10 evaluation episodes, so they are noisy. The final numbers use 100 episodes.
 
-**What we would try next.** Longer training or a decaying learning rate for Q-learning; non-uniform bins (finer near
-the pad and near zero speed, where precision matters); and Double DQN to reduce the overestimation of Q-values caused by
-the max in the target.
+**What we would try next.** Combining the exploration function with the 10M-step budget; a decaying learning rate for
+the tabular and the linear agent; a replay buffer for the linear agent, to see how much of DQN's advantage comes from the
+network and how much from replay; and the exploration function for DQN, using a count over a coarse grid of states.
 
 ## 10. How to run
 
@@ -439,7 +630,7 @@ pip install swig
 pip install -r requirements.txt
 ```
 
-**Reproduce everything** (baselines, 20 training runs, tables, plots, videos; about 40 minutes on 4 CPU cores):
+**Reproduce everything** (baselines, 35 training runs, tables, plots, videos; about 2 hours on 4 CPU cores):
 
 ```bash
 bash run_all.sh                 # JOBS=2 bash run_all.sh to limit parallel runs
@@ -452,6 +643,8 @@ bash run_all.sh                 # JOBS=2 bash run_all.sh to limit parallel runs
 python train.py --method dqn --seed 0 --steps 500000 --out runs/dqn/seed0
 python train.py --method qlearning --seed 0 --steps 5000000 --out runs/qlearning/seed0
 python train.py --method qlearning --seed 0 --steps 5000000 --bins 4 --out runs/qlearning_bins4/seed0
+python train.py --method linear --seed 0 --steps 2000000 --out runs/linear/seed0
+python train.py --method qlearning --seed 0 --steps 5000000 --set exploration=function explore_k=10 --out runs/qlearning_explfunc/seed0
 # Override any hyperparameter
 python train.py --method dqn --seed 0 --steps 500000 --set lr=0.001 gamma=0.98 --out runs/test
 
@@ -471,21 +664,24 @@ python record_videos.py --run runs/dqn/seed0 --method dqn --out videos/dqn
 
 ```
 lander/common.py        environment, seeding, epsilon schedule, evaluation
-lander/qlearning.py     discretiser and tabular Q-learning agent
+lander/qlearning.py     discretiser and tabular Q-learning agent (ε-greedy or exploration function)
+lander/linear.py        linear approximate Q-learning on polynomial features
 lander/dqn.py           Q-network, replay buffer and DQN agent
 lander/baselines.py     random agent and Gymnasium's heuristic controller
 train.py                trains one agent, logs learning curves, saves checkpoints and the final evaluation
 evaluate_baselines.py   evaluates the baselines
 make_results.py         tables and plots in results/
 analyze_failures.py     classifies unsuccessful evaluation episodes (crash / time limit / other)
+summarize_pilots.py     table of the pilot runs in runs/pilots/
 record_videos.py        MP4/GIF clips in videos/
 run_all.sh              runs the whole pipeline
 runs/                   logs of every run (config, learning curves, final evaluation) and checkpoints
 ```
 
 Every run folder contains `config.json` (all settings), `train_episodes.csv` (every training episode), `eval.csv`
-(learning curve), `final.json` (100-episode evaluation) and `checkpoints/`. The DQN checkpoints of all seeds and the
-Q-tables of seed 0 are included; the other Q-tables (1 MB each) are left out to keep the repository small.
+(learning curve), `final.json` (100-episode evaluation) and `checkpoints/`. The DQN and linear checkpoints of all
+seeds and the Q-tables of the default tabular agent, seed 0, are included; the other Q-tables (1 MB each) are left out to
+keep the repository small. `runs/pilots/` holds the pilot runs of Section 5.1.
 
 ## References
 

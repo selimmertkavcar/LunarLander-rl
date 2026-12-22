@@ -12,3 +12,7 @@
 | 10 | `10_linear_alpha1e-3_1M` | linear | 0 | 1,000,000 | alpha=0.001 | -43.4 | 0 | 100 | 173 |
 | 11 | `11_qlearning_explfunc_k10_2M` | qlearning | 0 | 2,000,000 | 5 bins, exploration function c=10 | 113.7 | 48 | 35 | 107 |
 | 12 | `12_qlearning_explfunc_k50_2M` | qlearning | 0 | 2,000,000 | 5 bins, exploration function c=50 | 68.4 | 38 | 57 | 101 |
+| 13 | `13_dqn_ground_legs1_p0.3` | dqn | 10 | 500,000 | ground-engine penalty 0.3, legs down >= 1 | 265.0 | 97 | 2 | 289 |
+| 14 | `14_dqn_ground_legs1_p1.0` | dqn | 10 | 500,000 | ground-engine penalty 1, legs down >= 1 | 265.8 | 95 | 3 | 286 |
+| 15 | `15_dqn_ground_legs2_p0.3` | dqn | 10 | 500,000 | ground-engine penalty 0.3, legs down >= 2 | 257.1 | 88 | 5 | 287 |
+| 16 | `16_dqn_ground_legs2_p1.0` | dqn | 10 | 500,000 | ground-engine penalty 1, legs down >= 2 | 265.5 | 93 | 0 | 278 |

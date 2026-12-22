@@ -21,7 +21,9 @@ Q-learning reaches **134.2 ± 29.6** (49.0%) after 5M steps, 10 times more exper
 but is unstable and ends at **−79.5 ± 33.7**, as the lecture warns for Q-learning with linear features. A random agent
 scores −194.5. For tabular Q-learning we also studied three design choices: the number of bins (5 per variable is clearly
 best), an **exploration function** instead of ε-greedy (reaches a return of 100 about three times faster and ends at
-148.5 ± 12.6), and **twice the training budget** (151.6 ± 11.9, so the table is close to its limit).
+148.5 ± 12.6), and **twice the training budget** (151.6 ± 11.9, so the table is close to its limit). For DQN we changed
+the **reward**: a small training penalty for firing an engine while touching the ground, designed from the failures we
+observed, raises the average return to **270.4 ± 12.5** and the success rate to **96.8%**.
 
 ## Contents
 
@@ -31,7 +33,7 @@ best), an **exploration function** instead of ε-greedy (reaches a return of 100
 4. [Exploration](#4-exploration)
 5. [Experimental setup](#5-experimental-setup)
 6. [Results](#6-results)
-7. [Design-choice experiments for tabular Q-learning](#7-design-choice-experiments-for-tabular-q-learning)
+7. [Design-choice experiments](#7-design-choice-experiments)
 8. [Videos](#8-videos)
 9. [Discussion and failure cases](#9-discussion-and-failure-cases)
 10. [How to run](#10-how-to-run)
@@ -240,10 +242,13 @@ not part of the MDP.
 
 ## 3. Reward and penalty design
 
-**We did not change the reward.** All three agents are trained on the original reward of `LunarLander-v3`, so the comparison
-between methods is not influenced by our own reward choices. We describe it here as read from the Gymnasium source.
+The main comparison of the three methods (Section 6) uses the original reward of `LunarLander-v3`, so it is not influenced
+by our own reward choices. In a separate experiment we then **added a penalty** to the reward of DQN. We first describe the
+original reward, as read from the Gymnasium source, and then our change.
 
-The environment already contains potential-based shaping [4]. With the potential
+### 3.1 The original reward
+
+The environment already contains shaping based on a potential, similar to [4] but without the factor $\gamma$. With the potential
 
 $$
 \Phi(s) = -100\sqrt{x^2 + y^2} \;-\; 100\sqrt{v_x^2 + v_y^2} \;-\; 100\,\lvert\theta\rvert \;+\; 10\,c_L \;+\; 10\,c_R ,
@@ -266,6 +271,28 @@ $$
 
 Because of the shaping, a good landing collects roughly +100 to +140 on the way down plus +100 at rest, which is why
 200 is the usual "solved" threshold.
+
+### 3.2 What we added: a penalty for firing engines on the ground
+
+**Why.** We looked at how our DQN agents fail when trained on the original reward (Section 9). In 46 of the 97 unsuccessful
+evaluation episodes the lander does not crash: it reaches the ground, but keeps firing its engines until the 1000-step
+limit, so it never comes to rest and never gets the +100. The original reward hardly discourages this, because a side
+engine costs only 0.03 per step. In 18 of these 46 episodes the lander stands mostly on two legs, in the other 28 mostly on
+one leg ([`results/ground_engine.md`](results/ground_engine.md)).
+
+**What.** During training we subtract a penalty $p$ whenever any engine fires while the lander touches the ground:
+
+$$
+r'_t = r_t - p \cdot \mathbb{1}\big[a_t \neq 0 \ \text{ and } \ c_L + c_R \geq m\big], \qquad p = 1,
+$$
+
+where $c_L, c_R$ are the leg contacts in $s_t$. We tested two versions: the penalty applies when **both legs** are down
+($m = 2$), or as soon as **any leg** is down ($m = 1$). In flight the reward is unchanged. We chose $p = 1$ over $p = 0.3$
+with pilot runs (Section 5.1).
+
+**Fair evaluation.** The penalty is used only in the transitions the agent learns from. All returns we report, including the
+learning curves, use the original reward. The penalty is not potential-based, so in theory it could change which policy is
+optimal; measuring with the original reward shows whether it really helps. The results are in Section 7.4.
 
 ## 4. Exploration
 
@@ -348,7 +375,7 @@ Every table reports **mean ± standard deviation over the 5 seeds** of these per
 
 **Compute.** One CPU core per run (Intel Xeon 2.3 GHz, 4 runs in parallel). One run takes about 6 minutes for
 DQN, 7 minutes for Q-learning (5M steps), 3 minutes for linear Q-learning, 12 minutes for Q-learning with the
-exploration function and 22 minutes for Q-learning with 10M steps. All 35 runs of this report take about 2 hours on 4
+exploration function and 22 minutes for Q-learning with 10M steps. All 45 runs of this report take about 2 hours on 4
 cores.
 
 ### 5.1 Development iterations (pilot runs)
@@ -372,9 +399,14 @@ listed here in the order we ran them, with their real results (100 evaluation ep
 | 10 | Linear Q-learning, $\alpha = 10^{-3}$ | 0 | 1M | −43.4 | 0 | 100 | 173 | Learns, then falls back: use $10^{-3}$, 2M steps |
 | 11 | Q-learning + exploration function, $c = 10$ | 0 | 2M | 113.7 | 48 | 35 | 107 | Better than ε-greedy at 2M (#6) |
 | 12 | Q-learning + exploration function, $c = 50$ | 0 | 2M | 68.4 | 38 | 57 | 101 | Too much optimism: use $c = 10$ |
+| 13 | DQN + ground penalty $p = 0.3$, any leg | 10 | 500k | 265.0 | 97 | 2 | 289 | Works, still 19 engine steps on the ground per episode |
+| 14 | DQN + ground penalty $p = 1$, any leg | 10 | 500k | 265.8 | 95 | 3 | 286 | Same return, only 5 engine steps on the ground: use $p = 1$ |
+| 15 | DQN + ground penalty $p = 0.3$, both legs | 10 | 500k | 257.1 | 88 | 5 | 287 | 7 episodes still hit the time limit |
+| 16 | DQN + ground penalty $p = 1$, both legs | 10 | 500k | 265.5 | 93 | 0 | 278 | Slightly better than #15: use $p = 1$ here too |
 
 The final experiments in Sections 6 and 7 repeat every chosen setting with 5 seeds; pilots #4 and #8 used exactly the
-final settings, so they coincide with seed 0 of the final DQN and Q-learning runs.
+final settings, so they coincide with seed 0 of the final DQN and Q-learning runs. Pilots #13–16 use seed 10, which is not one
+of the final seeds.
 
 ## 6. Results
 
@@ -425,10 +457,11 @@ tabular 5M steps). Right: the first 500k steps, the full DQN budget.*
 - **Compared with the baselines,** the tabular agent and DQN are far better than random. DQN comes close to the heuristic controller
   (238 vs 248 average return, 81% vs 93% success), Q-learning reaches about half of its success rate.
 
-## 7. Design-choice experiments for tabular Q-learning
+## 7. Design-choice experiments
 
-Each experiment changes **one thing** relative to the default tabular agent (5 bins, ε-greedy, 5M steps) and is run with
-the same 5 seeds and evaluated on the same 100 episodes.
+Each experiment changes **one thing** relative to a default agent and is run with the same 5 seeds and evaluated on the same
+100 episodes. Sections 7.1–7.3 start from the default tabular agent (5 bins, ε-greedy, 5M steps), Section 7.4 from the
+default DQN agent.
 
 ### 7.1 Resolution of the discretisation
 
@@ -512,6 +545,50 @@ the length, the ε schedule is the same in both runs: ε reaches 0.05 after 2.5M
   than after 5M; its value estimates are as good as the 5-bin table allows. To get much further, the state representation
   has to change (Section 7.1), which is exactly what DQN does.
 - **Cost.** Training took about three times longer (22 instead of 7 minutes).
+
+### 7.4 A penalty for firing engines on the ground (DQN)
+
+Here only the training reward of DQN changes (Section 3.2). All numbers are measured with the original reward.
+
+| Training reward | Avg. return | Success rate (%) | Crash rate (%) | Time-limit episodes (of 500) | Engine steps on the ground per episode |
+|---|:--|:--|:--|--:|--:|
+| Original (default) | 238.3 ± 19.2 | 80.6 ± 7.3 | 10.2 ± 8.5 | 46 | 80.2 |
+| Penalty, both legs down | 263.4 ± 12.2 | 91.8 ± 10.4 | **1.2 ± 1.6** | 35 | 57.4 |
+| **Penalty, any leg down** | **270.4 ± 12.5** | **96.8 ± 5.0** | 2.8 ± 4.7 | **2** | **3.1** |
+
+Per seed (average return over 100 episodes):
+
+| Seed | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Original | 264.7 | 246.2 | 226.7 | 245.7 | 208.3 |
+| Penalty, both legs down | 243.0 | 274.7 | 257.0 | 275.5 | 266.9 |
+| Penalty, any leg down | 280.5 | 277.8 | 273.3 | 245.9 | 274.3 |
+
+*Sources: [`results/table_reward.md`](results/table_reward.md), [`results/ground_engine.md`](results/ground_engine.md).*
+
+![Learning curves of DQN with the original reward and with the two penalties](results/curves_reward.png)
+
+The same evaluation episode, final agents of seed 0:
+
+| Original reward | Penalty, any leg down |
+|:--:|:--:|
+| <img src="videos/gif/reward/original/final_step_500000.gif" width="260"> | <img src="videos/gif/reward/penalty/final_step_500000.gif" width="260"> |
+| return 181: stands next to the left flag and keeps firing a side engine until the time limit | return 298: lands and switches the engines off |
+
+- **The penalty fixes the failure it was designed for.** With the any-leg version only 2 of 500 evaluation episodes hit the
+  time limit, instead of 46, and the engines are almost never used on the ground. The success rate rises from 81% to 97%,
+  and the average return is now above the heuristic controller (270 vs 248).
+- **The details of a penalty matter.** The both-legs version leaves a loophole: standing on one leg and firing is still free.
+  Two of its five seeds do exactly that and time out in 23 and 10 episodes, 31 of these 33 mostly on one leg. Counting any leg
+  closes the loophole.
+- **Crashes also become rarer**, although the penalty does not target them (10% to 1–3%). We did not test why. One possible
+  reason is that landing and resting quickly makes the value of a touchdown clearer to the network.
+- **It does not help every seed.** With the any-leg version seed 3 stays at the same return (245.9 vs 245.7): it no longer
+  times out, but crashes in 12% of the episodes. The learning curves also show that the penalised agents start more slowly: the default
+  agent passes 100 after about 100k steps, the two others only after about 150k.
+- **How sure are we?** The gain over the original reward (25–32 points) is larger than the spread over seeds. The
+  difference between the two penalties (7 points) is not, so the average return alone does not show which one is better. We also designed the penalty after looking at failures
+  in the same 100 evaluation episodes, so the gain may be slightly optimistic.
 
 ## 8. Videos
 
@@ -602,7 +679,8 @@ are smooth and close together across seeds.
   Every unsuccessful episode that is not a crash ends at the time limit. In these episodes the lander reaches the pad
   but keeps firing its engines, so Box2D never puts it to rest and the +100 bonus never comes; the returns are still
   140–170 on average. The middle-stage DQN clip in Section 8 shows exactly this behaviour. Seeds 0 and 3 never crash
-  but have this "hovering" problem, while seeds 1, 2 and 4 mostly fail by crashing. Because seed 0 never crashed, there
+  but have this problem, while seeds 1, 2 and 4 mostly fail by crashing. The reward change of
+  Section 7.4 removes almost all of the time-limit failures. Because seed 0 never crashed, there
   is no crash clip for DQN.
 
 **Limitations.**
@@ -613,7 +691,7 @@ are smooth and close together across seeds.
   close to its limit; the 6-bin agent was still improving and might do better with more steps. The linear agent was not
   tried with other features or with a decaying learning rate.
 - Hyperparameters were not tuned systematically: DQN uses a published configuration and Q-learning standard values,
-  and only the discretisation was studied as a design choice.
+  and we studied only a few design choices (Section 7).
 - The learning-curve points use only 10 evaluation episodes, so they are noisy. The final numbers use 100 episodes.
 
 **What we would try next.** Combining the exploration function with the 10M-step budget; a decaying learning rate for
@@ -632,7 +710,7 @@ pip install swig
 pip install -r requirements.txt
 ```
 
-**Reproduce everything** (baselines, 35 training runs, tables, plots, videos; about 2 hours on 4 CPU cores):
+**Reproduce everything** (baselines, 45 training runs, tables, plots, videos; about 2 hours on 4 CPU cores):
 
 ```bash
 bash run_all.sh                 # JOBS=2 bash run_all.sh to limit parallel runs
@@ -647,6 +725,7 @@ python train.py --method qlearning --seed 0 --steps 5000000 --out runs/qlearning
 python train.py --method qlearning --seed 0 --steps 5000000 --bins 4 --out runs/qlearning_bins4/seed0
 python train.py --method linear --seed 0 --steps 2000000 --out runs/linear/seed0
 python train.py --method qlearning --seed 0 --steps 5000000 --set exploration=function explore_k=10 --out runs/qlearning_explfunc/seed0
+python train.py --method dqn --seed 0 --steps 500000 --ground-penalty 1.0 --ground-legs 1 --out runs/dqn_ground_any/seed0
 # Override any hyperparameter
 python train.py --method dqn --seed 0 --steps 500000 --set lr=0.001 gamma=0.98 --out runs/test
 
@@ -681,6 +760,7 @@ evaluate_agent.py       tests a saved agent without training
 evaluate_baselines.py   evaluates the baselines
 make_results.py         tables and plots in results/
 analyze_failures.py     classifies unsuccessful evaluation episodes (crash / time limit / other)
+analyze_ground.py       counts engine use on the ground for the DQN agents (Section 7.4)
 summarize_pilots.py     table of the pilot runs in runs/pilots/
 record_videos.py        MP4/GIF clips in videos/
 run_all.sh              runs the whole pipeline

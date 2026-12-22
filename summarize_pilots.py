@@ -30,6 +30,8 @@ def main() -> None:
         if cfg["method"] == "linear":
             settings.append(f"alpha={hp['alpha']:g}")
         settings += [s for s in cfg["set"] if not s.startswith(("exploration", "explore_k", "alpha"))]
+        if cfg.get("ground_penalty"):
+            settings.append(f"ground-engine penalty {cfg['ground_penalty']:g}, legs down >= {cfg['ground_legs']}")
         best = max(float(line.split(",")[1]) for line in (run / "eval.csv").read_text().splitlines()[1:])
         lines.append(f"| {i} | `{run.name}` | {cfg['method']} | {cfg['seed']} | {cfg['steps']:,} | {', '.join(settings) or '–'} | "
                      f"{fin['mean_return']:.1f} | {fin['success_rate'] * 100:.0f} | {fin['crash_rate'] * 100:.0f} | {best:.0f} |")

@@ -71,6 +71,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=EVAL_SEED_OFFSET)
     p.add_argument("--failure", action="store_true",
                    help="also record the first evaluation episode in which the final agent crashes")
+    p.add_argument("--stages", nargs="+", choices=STAGES, default=list(STAGES), help="which checkpoints to record")
     p.add_argument("--gif", action="store_true", help="write GIFs instead of MP4s")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
@@ -84,6 +85,8 @@ def main() -> None:
 
     ckpts = sorted((args.run / "checkpoints").iterdir(), key=lambda f: int(f.stem.split("_")[1]))
     for stage, ckpt in zip(STAGES, ckpts):
+        if stage not in args.stages:
+            continue
         rets = record(load_policy(args.method, args.run, ckpt), args.out / f"{stage}_{ckpt.stem}.{ext}",
                       args.episodes, args.seed)
         print(stage, ckpt.name, [round(r) for r in rets])

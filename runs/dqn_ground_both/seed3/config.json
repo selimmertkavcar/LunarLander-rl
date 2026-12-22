@@ -1,0 +1,27 @@
+{
+  "method": "dqn",
+  "seed": 3,
+  "steps": 500000,
+  "out": "runs/dqn_ground_both/seed3",
+  "eval_every": null,
+  "eval_episodes": 10,
+  "final_episodes": 100,
+  "bins": null,
+  "ground_penalty": 1.0,
+  "ground_legs": 2,
+  "set": [],
+  "hyperparameters": {
+    "lr": 0.00063,
+    "gamma": 0.99,
+    "hidden": 256,
+    "buffer_size": 100000,
+    "batch_size": 128,
+    "learning_starts": 10000,
+    "train_freq": 4,
+    "target_update": 1000,
+    "max_grad_norm": 10.0,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_fraction": 0.12
+  }
+}

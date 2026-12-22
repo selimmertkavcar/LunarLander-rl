@@ -22,7 +22,7 @@ import time
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from lander.common import evaluate, linear_epsilon, make_env, set_global_seed
+from lander.common import evaluate, ground_engine_penalty, linear_epsilon, make_env, set_global_seed
 from lander.dqn import DQNAgent, DQNConfig
 from lander.linear import LinearQAgent, LinearQConfig
 from lander.qlearning import DiscretizerConfig, QLearningAgent, QLearningConfig
@@ -66,6 +66,10 @@ def main() -> None:
     p.add_argument("--eval-episodes", type=int, default=10)
     p.add_argument("--final-episodes", type=int, default=100)
     p.add_argument("--bins", type=int, default=None, help="qlearning only: bins per continuous variable")
+    p.add_argument("--ground-penalty", type=float, default=0.0,
+                   help="extra training penalty per step for firing an engine on the ground (evaluation is unchanged)")
+    p.add_argument("--ground-legs", type=int, choices=[1, 2], default=1,
+                   help="how many legs must touch the ground for --ground-penalty to apply")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override a hyperparameter")
     args = p.parse_args()
 
@@ -106,15 +110,17 @@ def main() -> None:
             eps = 1.0  # fill the replay buffer with random actions first
         action = agent.act(obs, eps)
         next_obs, reward, terminated, truncated, _ = env.step(action)
+        # The agent learns from r_train; the logged and evaluated returns always use the original reward.
+        r_train = reward + ground_engine_penalty(obs, action, args.ground_penalty, args.ground_legs)
         # Only `terminated` ends bootstrapping; a time-limit truncation is not a true terminal state.
         if args.method == "dqn":
-            agent.buffer.add(obs, action, reward, next_obs, terminated)
+            agent.buffer.add(obs, action, r_train, next_obs, terminated)
             if step > cfg.learning_starts and step % cfg.train_freq == 0:
                 agent.learn()
             if step % cfg.target_update == 0:
                 agent.sync_target()
         else:
-            agent.update(obs, action, reward, next_obs, terminated)
+            agent.update(obs, action, r_train, next_obs, terminated)
 
         obs = next_obs
         ep_return += float(reward)

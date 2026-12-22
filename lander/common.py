@@ -38,6 +38,12 @@ def linear_epsilon(step: int, total_steps: int, eps_start: float, eps_end: float
     return eps_start + progress * (eps_end - eps_start)
 
 
+def ground_engine_penalty(obs: np.ndarray, action: int, penalty: float, min_legs: int) -> float:
+    """Training-only reward term: -penalty if any engine fires while at least `min_legs` legs touch the ground."""
+    legs_down = int(obs[6] > 0.5) + int(obs[7] > 0.5)
+    return -penalty if action != 0 and legs_down >= min_legs else 0.0
+
+
 def run_episode(env: gym.Env, policy: Policy, seed: int | None = None) -> tuple[float, int, bool]:
     """Play one episode. Returns (return, length, crashed)."""
     obs, _ = env.reset(seed=seed)

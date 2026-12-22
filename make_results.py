@@ -24,6 +24,8 @@ LABELS = {
     "qlearning": "Tabular Q-learning",
     "qlearning_bins4": "Q-learning, 4 bins",
     "qlearning_bins6": "Q-learning, 6 bins",
+    "dqn_ground_any": "DQN, ground-engine penalty (any leg)",
+    "dqn_ground_both": "DQN, ground-engine penalty (both legs)",
     "linear": "Linear Q-learning",
     "qlearning_explfunc": "Q-learning, exploration function",
     "qlearning_10M": "Q-learning, 10M steps",

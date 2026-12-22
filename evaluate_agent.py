@@ -36,16 +36,17 @@ def main() -> None:
     p.add_argument("--episodes", type=int, default=100)
     args = p.parse_args()
 
-    means = []
+    means, methods = [], set()
     for run in args.run:
         method = json.loads((run / "config.json").read_text())["method"]
         ckpt = find_checkpoint(run, args.step)
         res = evaluate(load_policy(method, run, ckpt), args.episodes)
+        methods.add(method)
         means.append(res["mean_return"])
         print(f"{run} ({method}, {ckpt.stem}): return {res['mean_return']:.1f}, "
               f"success {res['success_rate']:.0%}, crash {res['crash_rate']:.0%} "
               f"({args.episodes} episodes)", flush=True)
-    if len(means) > 1:
+    if len(means) > 1 and len(methods) == 1:
         print(f"Mean over {len(means)} runs: return {np.mean(means):.1f} ± {np.std(means):.1f}")
 
 

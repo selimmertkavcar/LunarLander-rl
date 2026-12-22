@@ -648,6 +648,12 @@ python train.py --method qlearning --seed 0 --steps 5000000 --set exploration=fu
 # Override any hyperparameter
 python train.py --method dqn --seed 0 --steps 500000 --set lr=0.001 gamma=0.98 --out runs/test
 
+# Test a saved agent on the 100 evaluation episodes (no training needed; the checkpoints are in the repository)
+python evaluate_agent.py --run runs/dqn/seed0
+python evaluate_agent.py --run runs/qlearning/seed0
+python evaluate_agent.py --run runs/linear/seed0
+python evaluate_agent.py --run runs/dqn/seed0 runs/dqn/seed1 runs/dqn/seed2 runs/dqn/seed3 runs/dqn/seed4   # all DQN seeds
+
 # Evaluate the baselines on the same 100 evaluation episodes
 python evaluate_baselines.py --seeds 0 1 2 3 4 --episodes 100 --out results/baselines.json
 
@@ -658,7 +664,7 @@ python make_results.py --groups dqn qlearning --out results --tag main --zoom 50
 python record_videos.py --run runs/dqn/seed0 --method dqn --out videos/dqn
 ```
 
-**Google Colab:** open [`colab.ipynb`](colab.ipynb), which installs the dependencies and runs `run_all.sh`. No GPU is needed.
+**Google Colab:** open [`colab.ipynb`](colab.ipynb), which installs the dependencies, tests the saved agents and runs `run_all.sh`. No GPU is needed.
 
 **Repository structure**
 
@@ -669,6 +675,7 @@ lander/linear.py        linear approximate Q-learning on polynomial features
 lander/dqn.py           Q-network, replay buffer and DQN agent
 lander/baselines.py     random agent and Gymnasium's heuristic controller
 train.py                trains one agent, logs learning curves, saves checkpoints and the final evaluation
+evaluate_agent.py       tests a saved agent without training
 evaluate_baselines.py   evaluates the baselines
 make_results.py         tables and plots in results/
 analyze_failures.py     classifies unsuccessful evaluation episodes (crash / time limit / other)

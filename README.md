@@ -70,7 +70,7 @@ documentation uses for a solved episode.
 | Actions $\mathcal{A}$ | 4 discrete actions (see above) |
 | Transitions $P(s' \mid s, a)$ | Box2D physics. **Stochastic:** the initial push and the terrain are random at reset, and every engine firing gets a small random dispersion |
 | Reward $R(s, a, s')$ | Original shaped reward of the environment (Section 3): approach the pad, slow down, stay upright, touch the ground; −100 crash, +100 rest; fuel cost |
-| Discount $\gamma$ | 0.99 for both methods |
+| Discount $\gamma$ | 0.99 for all three methods |
 | Termination | Crash (body touches the ground), leaving the screen ($\lvert x \rvert \geq 1$), or coming to rest |
 | Truncation | After 1000 steps (time limit, not a terminal state of the MDP) |
 | Observability | Fully observable; single agent, no opponent |
@@ -240,7 +240,7 @@ not part of the MDP.
 
 ## 3. Reward and penalty design
 
-**We did not change the reward.** Both agents are trained on the original reward of `LunarLander-v3`, so the comparison
+**We did not change the reward.** All three agents are trained on the original reward of `LunarLander-v3`, so the comparison
 between methods is not influenced by our own reward choices. We describe it here as read from the Gymnasium source.
 
 The environment already contains potential-based shaping [4]. With the potential
@@ -280,9 +280,9 @@ $$
 
 | | $T$ (steps) | $f$ | ε reaches 0.05 after |
 |---|---|---|---|
-| Tabular Q-learning | 5,000,000 | 0.5 | 2,500,000 steps (≈ 10,000 episodes) |
+| Tabular Q-learning | 5,000,000 | 0.5 | 2,500,000 steps (≈ 17,000 episodes) |
 | Linear Q-learning | 2,000,000 | 0.5 | 1,000,000 steps |
-| DQN | 500,000 | 0.12 | 60,000 steps (≈ 150 episodes) |
+| DQN | 500,000 | 0.12 | 60,000 steps (≈ 300 episodes) |
 
 DQN additionally acts fully at random ($\varepsilon = 1$) for its first 10,000 steps to fill the replay buffer.
 Q-learning gets a much longer exploration phase because every one of its 62,500 cells has to be visited to be learned,
@@ -304,7 +304,7 @@ where $k = \phi(s)$, $k' = \phi(s')$ and $c = 10$ (we write $c$ for the lecture'
 index). The $+1$ avoids division by zero for untried actions. The agent then acts greedily with respect to $f$, without
 any random actions. Because $f$ also appears in the target, the bonus is propagated back to states that *lead to*
 unexplored states, as the lecture points out. We chose $c = 10$ over $c = 50$ in two pilot runs (Section 5.1); the bonus
-falls below 1 after 9 visits, so it mainly affects the first visits of each cell.
+falls to 1 after 9 visits, so it mainly affects the first visits of each cell.
 
 ## 5. Experimental setup
 
@@ -411,10 +411,10 @@ seeds.
 deviation shaded, smoothed with a moving average over 3 evaluation points. Left: whole training (DQN 500k, linear 2M,
 tabular 5M steps). Right: the first 500k steps, the full DQN budget.*
 
-- **DQN learns much faster.** It passes 0 after about 60k steps and the 200 line after 168k ± 42k steps on average.
+- **DQN learns much faster.** It passes 0 after about 70k steps and the 200 line after 168k ± 42k steps on average.
   After that it stays between about 200 and 240, with dips of a few seeds (the shaded band).
 - **Q-learning improves slowly but steadily.** After 500k steps, when DQN has already finished training, it is still at
-  about −115. It needs about 2M steps to reach a return of 0 and ends at about 140 after 5M steps, without reaching
+  about −115. It needs about 1.8M steps to reach a return of 0 and ends at about 140 after 5M steps, without reaching
   200. The curve is still rising at the end; Section 7.3 shows that twice the training gives only a small further gain.
 - **Linear Q-learning is unstable.** It first gets worse than random (about −430 after 350k steps), then improves to
   about −20 around 1.4M steps, and falls back to −80 by the end. Each seed reached its best evaluation point (between
@@ -476,7 +476,7 @@ in the target (Section 4), instead of ε-greedy.
 ![Learning curves with ε-greedy and with the exploration function](results/curves_exploration.png)
 
 - **It learns much faster.** With the exploration function the agent passes an evaluation return of 100 after about
-  1.2M steps; with ε-greedy this takes about 3.5M steps. After 2M steps it is at about 140, a level ε-greedy reaches only
+  1.2M steps; with ε-greedy this takes about 3.4M steps. After 2M steps it is at about 140, a level ε-greedy reaches only
   at the very end of training.
 - **The final result is a little better and much more consistent.** The average return rises from 134.2 to 148.5, and
   the spread over seeds halves (±12.6 vs ±29.6). The gain in the mean is about half a standard deviation of the
@@ -505,7 +505,9 @@ the length, the ε schedule is the same in both runs: ε reaches 0.05 after 2.5M
 
 - **Twice the experience gives only a small improvement.** The average return rises by about 17 points, but the success
   rate stays at about 50% and the crash rate barely changes. The curve flattens after about 4M steps and then only
-  slowly climbs towards 150, with noisy evaluation points that touch 200 now and then.
+  slowly climbs towards 150, with noisy evaluation points. In 3 of the 5 seeds the smoothed evaluation return
+  touches 200 late in training (after 9.2M ± 0.3M steps on average), but it does not stay there: no seed ends above 170
+  in the final 100-episode evaluation.
 - **The limit is the representation, not the training time.** After 10M steps the agent has visited only 768 more cells
   than after 5M; its value estimates are as good as the 5-bin table allows. To get much further, the state representation
   has to change (Section 7.1), which is exactly what DQN does.
@@ -620,7 +622,7 @@ network and how much from replay; and the exploration function for DQN, using a 
 
 ## 10. How to run
 
-**Requirements:** Python 3.10–3.12 (Box2D has no wheels for 3.13 yet). Installing `gymnasium[box2d]` needs `swig`.
+**Requirements:** Python 3.10–3.13. Installing `gymnasium[box2d]` needs `swig`.
 
 ```bash
 git clone https://github.com/selimmertkavcar/LunarLander-rl.git

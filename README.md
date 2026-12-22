@@ -36,7 +36,7 @@ best), an **exploration function** instead of ε-greedy (reaches a return of 100
 9. [Discussion and failure cases](#9-discussion-and-failure-cases)
 10. [How to run](#10-how-to-run)
 11. [References](#references)
-12. [AI use declaration](#ai-use-declaration)
+12. [Team contributions](#team-contributions) · [AI use declaration](#ai-use-declaration)
 
 ---
 
@@ -692,6 +692,21 @@ keep the repository small. `runs/pilots/` holds the pilot runs of Section 5.1.
    reward shaping. *ICML*, 1999.
 5. A. Raffin. RL Baselines3 Zoo, `hyperparams/dqn.yml`. https://github.com/DLR-RM/rl-baselines3-zoo
 6. Farama Foundation. Gymnasium `LunarLander-v3`. https://gymnasium.farama.org/environments/box2d/lunar_lander/
+
+## Team contributions
+
+| Part of the project | Responsible member |
+|---|---|
+| Planning, environment and method choice | Selim Mert Kavcar, Zeynep Cihanyurdu |
+| Tabular Q-learning | Zeynep Cihanyurdu |
+| DQN | Selim Mert Kavcar |
+| Running the experiments | Selim Mert Kavcar, Zeynep Cihanyurdu |
+| Plots, tables and videos | Claude |
+| Results and failure analysis | Selim Mert Kavcar, Zeynep Cihanyurdu |
+| Writing the README | Zeynep Cihanyurdu |
+| GitHub repository and Colab | Selim Mert Kavcar |
+
+The code, the experiments and the draft text were produced with Claude, as stated in the AI use declaration below.
 
 ## AI use declaration
 

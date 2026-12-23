@@ -591,7 +591,9 @@ The same evaluation episode, final agents of seed 0:
   agent passes 100 after about 100k steps, the two others only after about 150k.
 - **How sure are we?** The gain over the original reward (25–32 points) is larger than the spread over seeds. The
   difference between the two penalties (7 points) is not, so the average return alone does not show which one is better. We also designed the penalty after looking at failures
-  in the same 100 evaluation episodes, so the gain may be slightly optimistic.
+  in the same 100 evaluation episodes, so we tested the saved agents again on 100 new episodes (environment seeds
+  2,000,000–2,000,099) that we had never used. The gain stays: 240.4 ± 29.4 with the original reward (80.2% success),
+  266.8 ± 11.8 with the both-legs penalty (91.6%) and 274.7 ± 9.7 with the any-leg penalty (96.8%).
 
 ## 8. Videos
 
@@ -742,6 +744,7 @@ python evaluate_agent.py --run runs/dqn/seed0
 python evaluate_agent.py --run runs/qlearning/seed0
 python evaluate_agent.py --run runs/linear/seed0
 python evaluate_agent.py --run runs/dqn/seed0 runs/dqn/seed1 runs/dqn/seed2 runs/dqn/seed3 runs/dqn/seed4   # all DQN seeds
+python evaluate_agent.py --run runs/dqn_ground_any/seed* --seed-base 2000000   # 100 new episodes (Section 7.4)
 
 # Evaluate the baselines on the same 100 evaluation episodes
 python evaluate_baselines.py --seeds 0 1 2 3 4 --episodes 100 --out results/baselines.json
@@ -771,6 +774,7 @@ analyze_failures.py     classifies unsuccessful evaluation episodes (crash / tim
 analyze_ground.py       counts engine use on the ground for the DQN agents (Section 7.4)
 summarize_pilots.py     table of the pilot runs in runs/pilots/
 record_videos.py        MP4/GIF clips in videos/
+make_race_video.py      the side-by-side race video (Section 8)
 run_all.sh              runs the whole pipeline
 runs/                   logs of every run (config, learning curves, final evaluation) and checkpoints
 ```

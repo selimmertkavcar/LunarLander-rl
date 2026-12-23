@@ -793,10 +793,9 @@ keep the repository small. `runs/pilots/` holds the pilot runs of Section 5.1.
 | Running the experiments | Selim Mert Kavcar, Zeynep Cihanyurdu |
 | Plots, tables and videos | Claude |
 | Results and failure analysis | Selim Mert Kavcar, Zeynep Cihanyurdu |
-| Writing the README | Zeynep Cihanyurdu |
-| GitHub repository and Colab | Selim Mert Kavcar |
+| Writing the README | Zeynep Cihanyurdu, Selim Mert Kavcar, Claude |
+| GitHub repository and Collab | Selim Mert Kavcar, Zeynep Cihanyurdu |
 
-The code, the experiments and the draft text were produced with Claude, as stated in the AI use declaration below.
 
 ## AI use declaration
 

@@ -800,12 +800,13 @@ keep the repository small. `runs/pilots/` holds the pilot runs of Section 5.1.
 |---|---|
 | Planning, environment and method choice | Selim Mert Kavcar, Zeynep Cihanyurdu |
 | Tabular Q-learning | Zeynep Cihanyurdu |
+| Linear Q-learning | Selim Mert Kavcar |
 | DQN | Selim Mert Kavcar |
 | Running the experiments | Selim Mert Kavcar, Zeynep Cihanyurdu |
 | Plots, tables and videos | Claude |
 | Results and failure analysis | Selim Mert Kavcar, Zeynep Cihanyurdu |
 | Writing the README | Zeynep Cihanyurdu, Selim Mert Kavcar, Claude |
-| GitHub repository and Collab | Selim Mert Kavcar, Zeynep Cihanyurdu |
+| GitHub repository and Colab | Selim Mert Kavcar, Zeynep Cihanyurdu |
 
 
 ## AI use declaration

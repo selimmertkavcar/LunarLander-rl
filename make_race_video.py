@@ -30,6 +30,7 @@ COLS, ROWS = 3, 2
 GAP_X = (WIDTH - COLS * PANEL_W) // (COLS + 1)
 GAP_Y = (HEIGHT - ROWS * PANEL_H) // (ROWS + 1)
 BORDER = 6
+NAMES = ["Random agent", "Linear Q-learning", "Tabular Q-learning", "Hand-written controller", "DQN", "DQN + ground penalty"]
 BACKGROUND = (16, 18, 28)
 COLORS = [(150, 150, 160), (240, 180, 60), (235, 110, 70), (90, 170, 240), (150, 120, 245), (80, 210, 140)]
 
@@ -69,12 +70,20 @@ class Panel:
             self.env.close()
 
 
+def bold_font(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(font_manager.findfont("DejaVu Sans:bold"), size)
+
+
 def make_background() -> np.ndarray:
     canvas = np.full((HEIGHT, WIDTH, 3), BACKGROUND, dtype=np.uint8)
     for i, color in enumerate(COLORS):
         x, y = panel_origin(i)
         canvas[y - BORDER:y + PANEL_H + BORDER, x - BORDER:x + PANEL_W + BORDER] = color
-    return canvas
+    image = Image.fromarray(canvas)
+    for i, (name, color) in enumerate(zip(NAMES, COLORS)):
+        x, y = panel_origin(i)
+        ImageDraw.Draw(image).text((x + PANEL_W // 2, y - BORDER - 12), name, font=bold_font(42), fill=color, anchor="ms")
+    return np.array(image)
 
 
 def panel_origin(i: int) -> tuple[int, int]:
@@ -91,8 +100,7 @@ def draw(canvas: np.ndarray, panels: list[Panel]) -> np.ndarray:
 
 def title_card(first_frame: np.ndarray, title: str) -> np.ndarray:
     image = Image.fromarray((first_frame * 0.25).astype(np.uint8))
-    font = ImageFont.truetype(font_manager.findfont("DejaVu Sans:bold"), 190)
-    ImageDraw.Draw(image).text((WIDTH // 2, HEIGHT // 2), title, font=font, fill="white", anchor="mm")
+    ImageDraw.Draw(image).text((WIDTH // 2, HEIGHT // 2), title, font=bold_font(190), fill="white", anchor="mm")
     return np.asarray(image)
 
 

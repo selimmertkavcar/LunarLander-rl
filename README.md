@@ -3,7 +3,7 @@
 **CMP4501 Introduction to Artificial Intelligence and Expert Systems · Fall 2026**
 **Environment:** Gymnasium `LunarLander-v3` (discrete actions)
 
-**▶ Watch our video on YouTube: [AGENTS RACE](https://www.youtube.com/watch?v=gwxb-eBsDKg)** (71 seconds: our agents try to land side by side)
+**▶ Watch our video on YouTube: [AGENTS RACE](https://www.youtube.com/watch?v=gwxb-eBsDKg)** 
 
 | Name Surname | Student No |
 |---|---|

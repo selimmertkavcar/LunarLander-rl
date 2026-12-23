@@ -73,7 +73,7 @@ documentation uses for a solved episode.
 | Transitions $P(s' \mid s, a)$ | Box2D physics. **Stochastic:** the initial push and the terrain are random at reset, and every engine firing gets a small random dispersion |
 | Reward $R(s, a, s')$ | Original shaped reward of the environment (Section 3): approach the pad, slow down, stay upright, touch the ground; −100 crash, +100 rest; fuel cost |
 | Discount $\gamma$ | 0.99 for all three methods |
-| Termination | Crash (body touches the ground), leaving the screen ($\lvert x \rvert \geq 1$), or coming to rest |
+| Termination | Crash, leaving the screen, or coming to rest |
 | Truncation | After 1000 steps (time limit, not a terminal state of the MDP) |
 | Observability | Fully observable; single agent, no opponent |
 

@@ -90,8 +90,8 @@ and the random initial push means the agent has to handle many different startin
 ## 2. Methods
 
 All three methods learn the optimal action-value function $Q^{\ast}(s,a)$ with the Q-learning target from the course
-(lectures 8–9) and act greedily with respect to it. They differ only in **how $Q$ is represented**, and they follow the
-order of the course: a table (lecture 8), a linear function of features, and a neural network (lecture 9). The table and
+and act greedily with respect to it. They differ only in **how $Q$ is represented**, and they follow the
+order of the course: a table , a linear function of features, and a neural network. The table and
 the network are our two main methods; the linear agent is a third, smaller experiment that sits between them.
 
 ### 2.1 Tabular Q-learning on a discretised state

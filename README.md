@@ -3,6 +3,8 @@
 **CMP4501 Introduction to Artificial Intelligence and Expert Systems · Fall 2026**
 **Environment:** Gymnasium `LunarLander-v3` (discrete actions)
 
+**▶ Watch our video on YouTube: [AGENTS RACE](https://www.youtube.com/watch?v=gwxb-eBsDKg)** (71 seconds: all our agents land side by side)
+
 | Name Surname | Student No |
 |---|---|
 | Selim Mert Kavcar | 2202360 |
@@ -593,7 +595,12 @@ The same evaluation episode, final agents of seed 0:
 
 ## 8. Videos
 
-Each clip is one evaluation episode (an environment seed not seen in training), recorded from the seed-0 agent at 10%,
+**Side-by-side race:** [AGENTS RACE on YouTube](https://www.youtube.com/watch?v=gwxb-eBsDKg). Six agents fly the first 10 evaluation episodes at the same
+time: random, linear Q-learning, tabular Q-learning, the hand-written (heuristic) controller, DQN, and DQN with the
+ground penalty of Section 3.2. The trained agents are from seed 0. A panel goes dark when its agent crashes, and the
+video runs at 4x speed once only one agent is still flying.
+
+**Training stages.** Each clip below is one evaluation episode (an environment seed not seen in training), recorded from the seed-0 agent at 10%,
 50% and 100% of its training. The number under each clip is the return of that episode. MP4 versions with three episodes
 per stage are in [`videos/`](videos/).
 
